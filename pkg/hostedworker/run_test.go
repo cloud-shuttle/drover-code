@@ -3,10 +3,28 @@ package hostedworker
 import (
 	"context"
 	"os"
+	"regexp"
 	"testing"
 
 	"github.com/cloud-shuttle/drover-code/internal/tools/ukc"
 )
+
+func TestHostedInstanceNameDefaultAndOverride(t *testing.T) {
+	t.Setenv("UKC_INSTANCE_PREFIX", "")
+	got := hostedInstanceName("")
+	if !regexp.MustCompile(`^drover-hosted-\d+$`).MatchString(got) {
+		t.Fatalf("default name = %q", got)
+	}
+	if hostedInstanceName("  custom-1 ") != "custom-1" {
+		t.Fatalf("explicit name = %q", hostedInstanceName("  custom-1 "))
+	}
+
+	t.Setenv("UKC_INSTANCE_PREFIX", "drover-hosted-staging-")
+	got = hostedInstanceName("")
+	if !regexp.MustCompile(`^drover-hosted-staging-\d+$`).MatchString(got) {
+		t.Fatalf("staging name = %q", got)
+	}
+}
 
 func TestInstanceEnv_JobKeyWinsOverHost(t *testing.T) {
 	t.Setenv("OPENAI_API_KEY", "host-raw-key")

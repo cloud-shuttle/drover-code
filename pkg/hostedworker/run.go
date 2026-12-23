@@ -92,6 +92,20 @@ type RunOutput struct {
 	Output string
 }
 
+// hostedInstanceName uses an explicit name when the caller set one.
+// Otherwise it prefixes a unix timestamp with UKC_INSTANCE_PREFIX
+// (default drover-hosted-). Staging sets drover-hosted-staging-.
+func hostedInstanceName(explicit string) string {
+	if name := strings.TrimSpace(explicit); name != "" {
+		return name
+	}
+	prefix := strings.TrimSpace(os.Getenv("UKC_INSTANCE_PREFIX"))
+	if prefix == "" {
+		prefix = "drover-hosted-"
+	}
+	return fmt.Sprintf("%s%d", prefix, time.Now().Unix())
+}
+
 // Run provisions a worker instance, executes the worker contract, and downloads results.
 func Run(ctx context.Context, in RunInput) (RunOutput, error) {
 	mgr, err := managerForRun(in)
@@ -104,10 +118,7 @@ func Run(ctx context.Context, in RunInput) (RunOutput, error) {
 	if err != nil {
 		return RunOutput{}, err
 	}
-	name := strings.TrimSpace(in.InstanceName)
-	if name == "" {
-		name = fmt.Sprintf("drover-hosted-%d", time.Now().Unix())
-	}
+	name := hostedInstanceName(in.InstanceName)
 
 	env := instanceEnv(token, in.ExtraEnv)
 
